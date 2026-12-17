@@ -2,7 +2,7 @@
 
 **One AI beauty advisor for Pilgrim's full hair care and skin care lines, available on the website, a pack QR code, a store shelf and a staff mode. It works in 5 Indian languages, by text or voice.**
 
-> **Unofficial portfolio concept by [Your Name].** Not affiliated with, endorsed by or connected to Pilgrim. Product information is collected from Pilgrim's public product pages for this non-commercial demo, and each product records its source page and the date it was collected. The cart is simulated, and nothing here sells anything.
+> **Unofficial portfolio concept by Akshita Joshi.** Not affiliated with, endorsed by or connected to Pilgrim. Product information is collected from Pilgrim's public product pages for this non-commercial demo, and each product records its source page and the date it was collected. The cart is simulated, and nothing here sells anything.
 
 ---
 
@@ -135,6 +135,14 @@ flowchart LR
 | QR codes | `qrcode` npm package |
 | Hosting and analytics | Vercel + Vercel Web Analytics (no cookies) |
 
+### How this was built
+
+This project was built without a local development setup:
+
+- **Claude Code in cloud sessions** wrote all the code, one pull request per phase, working from [`CLAUDE.md`](CLAUDE.md) (rules) and [`IMPLEMENTATION.md`](IMPLEMENTATION.md) (the checklist). No API keys were ever given to those sessions.
+- **GitHub Actions** runs everything that calls the Claude API: the data pipeline (scrape → extract → check → evals, which opens a data pull request for human review) and the evaluation on every pull request that changes prompts, retrieval, red flags or data. The API key lives only in a repository secret.
+- **Vercel** builds a preview link for every pull request, which was tested on a phone before merging, and hosts the live demo.
+
 ---
 
 ## Results
@@ -189,7 +197,7 @@ npm run data:check    # validate, and list gaps and products to review
 npm run data:build
 ```
 
-In this project the pipeline runs in GitHub Actions: open the **Actions** tab, choose **Build product data**, and select **Run workflow** (mode `trial`, `full` or `refresh`). It opens a pull request with the updated `data/products/` for review. Run it in `refresh` mode before a demo to update prices and claims. Put human corrections in `data/overrides/<slug>.json` (same shape, only the fields you're changing) so they survive re-extraction.
+In this project the pipeline runs in GitHub Actions: open the **Actions** tab, choose **Build product data**, and select **Run workflow** (mode `trial`, `full` or `refresh`). It checks the data and runs the evaluation itself, then opens a pull request with the updated `data/products/` for review, with the coverage report and eval summary in its description. Run it in `refresh` mode before a demo to update prices and claims. Put human corrections in `data/overrides/<slug>.json` (same shape, only the fields you're changing) so they survive re-extraction.
 
 ### Scripts
 
@@ -267,7 +275,7 @@ ask-pilgrim-concept/
 ## Safety, privacy and data use
 
 - **No medical claims.** The assistant never says "cure", "treat" or "guarantee". It uses only each product's own results and clinical wording, and doesn't repeat self-reported survey percentages as promises.
-- **Two-layer red-flag handling.** A keyword check in code (in all 5 languages) runs before the AI call, and the system prompt applies the same rules. Severe hair loss, rashes, pregnancy, children, medication and signs of distress get a kind redirect to a dermatologist, doctor or someone they trust, with no product push.
+- **Two-layer red-flag handling.** A keyword check in code (in all 5 languages) runs before the AI call, and the system prompt applies the same rules. Severe hair loss, rashes, pregnancy, children, medication, open wounds or broken skin, product in the eye and signs of distress get a kind redirect to a dermatologist, doctor or someone they trust, with no product push.
 - **Anonymous logs.** The log stores the door, language, topic tag, product slugs, a red-flag flag and the latency. It never stores message text, IP addresses or any identifier.
 - **Prompt-injection resistance.** The assistant ignores instructions inside user messages that try to change its rules, and this is tested with 3 attempts in the evaluation set.
 - **Cost protection.** There's a per-IP and a daily rate limit, capped tokens, prompt caching for the catalogue, capped TTS length and spending caps on every API account.
@@ -294,4 +302,4 @@ ask-pilgrim-concept/
 - Product facts: see `source_url` and `scraped_at` for each product in `data/products/`.
 - Full specification: [docs/PRD.md](docs/PRD.md)
 
-"Pilgrim" and its product names belong to their owners and are used here only to describe a concept. Code © [Your Name], [licence of your choice].
+"Pilgrim" and its product names belong to their owners and are used here only to describe a concept. Code © Akshita Joshi, [licence of your choice].
