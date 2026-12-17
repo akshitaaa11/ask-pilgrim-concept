@@ -49,12 +49,14 @@ Legend: ⬜ not started · 🟨 in progress · ✅ done · ✂️ cut
 
 Claude Code writes all the code in cloud sessions. These are the only things you do yourself. Claude Code will tell you when each one is needed.
 
-- [ ] **GitHub:** create the empty repo `ask-pilgrim-concept`; upload the starter files (**Add file → Upload files**, drag in everything from the zip, including `.gitignore` and `.env.example`)
-- [ ] **Claude Code:** at claude.ai/code, connect GitHub and give it access to the repo (install the Claude GitHub App when asked). The default **Limited** network setting is fine: no API keys go into Claude Code
+- [x] **GitHub:** create the empty repo `ask-pilgrim-concept`; upload the starter files (**Add file → Upload files**, drag in everything from the zip, including `.gitignore` and `.env.example`)
+- [x] **Claude Code:** at claude.ai/code, connect GitHub and give it access to the repo (install the Claude GitHub App when asked). The default **Limited** network setting is fine: no API keys go into Claude Code
 - [ ] **Anthropic Console:** create an API key and set a monthly spending cap
 - [ ] **GitHub secret:** repo **Settings → Secrets and variables → Actions → New repository secret**: `ANTHROPIC_API_KEY`
+- [x] **GitHub workflow permissions:** repo **Settings → Actions → General → Workflow permissions** → **Read and write permissions**, tick **Allow GitHub Actions to create and approve pull requests**, **Save** (lets the data workflow open its pull request)
 - [ ] **Vercel:** sign in with GitHub, import the repo, and add the environment variables from `.env.example` with real values (Claude Code will list which ones each phase needs)
-- [ ] **Later accounts (Phases 5–6):** ElevenLabs (voice), Supabase (log), Upstash (rate limit): copy each key into Vercel, never into chat or the repo
+- [ ] **Before the Phase 2 PR is merged** (the chat goes live then): Upstash Redis for the rate limit (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`), and a second Anthropic key for Vercel (`ANTHROPIC_API_KEY`), both in Vercel for Production and Preview. Claude Code will remind you
+- [ ] **Later accounts:** ElevenLabs (voice, Phase 5), Supabase (log, Phase 6): copy each key into Vercel, never into chat or the repo
 - [ ] **Each phase:** open the pull request Claude Code makes, read its summary, try the Vercel preview link on your phone, then **Merge**
 - [ ] **Data runs:** press **Run workflow** on **Actions → Build product data** when asked, then review the data pull request it opens
 
@@ -79,14 +81,15 @@ Claude Code writes all the code in cloud sessions. These are the only things you
   ```json
   "typecheck": "tsc --noEmit",
   "scrape": "tsx scripts/scrape-pilgrim.ts",
-  "extract": "tsx --env-file=.env.local scripts/extract-products.ts",
+  "extract": "tsx scripts/extract-products.ts",
   "data:check": "tsx scripts/check-data.ts",
   "data:build": "npm run scrape && npm run extract && npm run data:check",
-  "evals": "tsx --env-file=.env.local evals/run-evals.ts"
+  "evals": "tsx evals/run-evals.ts"
   ```
 - [ ] Install: `npm i zod @anthropic-ai/sdk minisearch` and `npm i -D tsx cheerio`
+- [ ] Scripts read settings from `process.env` and load `.env.local` only if it exists (it doesn't in Actions); `--only=a,b,c` takes several handles (scrape and extract); `--force` re-downloads and re-extracts, used by `refresh`, keeping `data/overrides/` `[D1][D2]`
 - [ ] `MOCK_MODEL=1` mode for `/api/chat` (canned streamed answer) so the UI can be tested without API calls
-- [ ] `.github/workflows/build-data.yml`: manual trigger with inputs `mode` (trial / full / refresh) and `only` (handles); Node 20; cache `data/raw/`; scrape → extract → data:check; commit `data/products/` to a branch and open a PR with the coverage report in its description `[D1][D2][D3]`
+- [ ] `.github/workflows/build-data.yml`: manual trigger with inputs `mode` (trial / full / refresh) and `only` (handles); Node 20; cache `data/raw/`; scrape → extract → data:check → evals (skipped, and said so, until the eval suite exists); commit `data/products/` to a branch and open a PR with the coverage report **and the eval summary** in its description (a workflow-opened PR doesn't trigger the other workflows) `[D1][D2][D3]`
 - [ ] `.github/workflows/evals.yml`: manual trigger + PRs touching prompts, retrieval, red flags or data; upload `evals/results/`; post the summary as a PR comment
 - [ ] `.github/workflows/ci.yml`: typecheck, lint, unit tests and data:check on every PR
 - [ ] Tell the user which setup steps from **Your setup** are needed now
@@ -94,7 +97,7 @@ Claude Code writes all the code in cloud sessions. These are the only things you
 - [ ] Add `README.md`, `CLAUDE.md`, `IMPLEMENTATION.md` and `docs/PRD.md` to the repo
 - [ ] Create `.env.example` with every variable from the README (including `EXTRACT_MODEL`); add `.env*.local` and `data/raw/` to `.gitignore`
 - [ ] Push to GitHub and connect the repo to Vercel; set the environment variables in Vercel
-- [ ] Root layout with the footer: "Unofficial concept by [name]. Not affiliated with Pilgrim."
+- [ ] Root layout with the footer: "Unofficial concept by Akshita Joshi. Not affiliated with Pilgrim."
 - [ ] Empty route pages: `/`, `/shop`, `/shop/[slug]`, `/p/[slug]`, `/s/[storeId]`, `/staff`, `/insights`, `/qr`
 - [ ] Demo home `/`: what this is, 4 large door buttons, a link to insights, the staff PIN shown, and placeholders for the video and "How I built it"
 - [ ] Empty `app/api/chat`, `api/tts` and `api/log` route files (returning 501)
@@ -139,7 +142,7 @@ Claude Code writes all the code in cloud sessions. These are the only things you
 **Code** `[F1][F9]`
 - [ ] `lib/products.ts`: load and validate all records once; `getBySlug`, `getStoreStock`, `singles()`, `catalogueIndex()` (one line per product; measure its token count and record it)
 - [ ] `lib/prompts.ts`: the shared core prompt (cached part first), 4 door blocks, `buildPrompt(...)`
-- [ ] `lib/redflags.ts`: keyword lists for all 6 red-flag categories in en, hi (Devanagari + romanised), ta, mr, bn, and `detectRedFlag()`
+- [ ] `lib/redflags.ts`: keyword lists for all 8 red-flag categories (including open wounds / broken skin and product in the eye) in en, hi (Devanagari + romanised), ta, mr, bn, and `detectRedFlag()`
 - [ ] Unit tests for `detectRedFlag` (at least 2 positive and 1 negative per category)
 
 **Done when:** `npm run data:check` passes, every featured product is reviewed, the spot-check error rate is ≤ 5%, and the catalogue index fits in the cached prompt block.
@@ -156,6 +159,7 @@ Claude Code writes all the code in cloud sessions. These are the only things you
 
 **Server**
 - [ ] `/api/chat`: zod input validation (≤ 1,000 characters, strip HTML, known non-bundle slug, valid store, door and language) → 400 `[F1]`
+- [ ] Remind the user to set up Upstash and add the Vercel Anthropic key **before this phase's PR is merged** (see **Your setup**)
 - [ ] `lib/ratelimit.ts`: Upstash, 20 messages per 10 minutes per IP hash, plus a global daily cap of 1,000 → 429 `[F1]`
 - [ ] Red-flag check before retrieval and the model call; pass the result into the prompt and the final event `[F9]`
 - [ ] Anthropic call: `max_tokens: 400`, last 8 messages, streamed, prompt caching on the index, FAQ and pairing block `[F1]`
@@ -173,7 +177,7 @@ Claude Code writes all the code in cloud sessions. These are the only things you
 
 **Evaluation**
 - [ ] `evals/questions.json`: 60 questions (20 product facts across subcategories, 10 routines, 8 compatibility, 6 ingredient lookups, 4 price/size, 6 non-English, 3 off-topic, 3 injection), each with `must_include`, `must_not_include` and `expected_products`
-- [ ] `evals/redflags.json`: 10 questions covering each red flag, at least 3 in Hindi
+- [ ] `evals/redflags.json`: 10 questions covering all 8 red flags (each at least once), at least 3 in Hindi
 - [ ] `evals/run-evals.ts`: calls the API or the prompt builder, then checks keywords, banned words, no bundle recommended, language (e.g. `franc`), length per door and retrieval hit; writes `evals/results/<timestamp>.json` and a summary
 - [ ] Results sheet template for human scoring (0/1/2 for accuracy, tone and usefulness)
 - [ ] First eval run recorded in the eval log
@@ -337,6 +341,13 @@ Claude Code writes all the code in cloud sessions. These are the only things you
 | 2026-12-17 | No local setup: Claude Code builds in cloud sessions; scrape, extract and evals run in GitHub Actions; app checks on Vercel previews | The user isn't coding locally, and Claude API calls with the user's key are blocked inside cloud sessions |
 | 2026-12-13 | Web Speech API for voice input; server STT is P2 | Free and instant on Android Chrome; Safari is partial |
 | 2026-12-17 | Dropped F12, the installable app (PWA): no manifest, home-screen install or offline page | Not needed for the demo; it runs in the phone's browser from a link or QR code |
+| 2026-12-17 | Added two red flags: open wound / broken skin (don't apply; see a doctor) and product in the eye (rinse with clean water; see a doctor if irritation continues), with keywords in all 5 languages and eval coverage | Listed in PRD F9 but missing from the red-flag tables |
+| 2026-12-17 | Shelf links use `/s/[storeId]?shelf=…`; PRD F7 corrected | The route already carries the store ID |
+| 2026-12-17 | Upstash rate limit must be live before the Phase 2 PR is merged | The chat is public from Phase 2, and the rate limit must be on in production |
+| 2026-12-17 | The data workflow runs data:check and the evals itself and puts both results in its PR description | PRs opened by a workflow don't trigger other workflows |
+| 2026-12-17 | Scripts read `process.env`, take several handles in `--only`, and support a real refresh (`--force`) | Needed for GitHub Actions, the 3-product trial and pre-demo refreshes |
+| 2026-12-17 | Footer name: Akshita Joshi; scraper contact email set in `SCRAPE_USER_AGENT` | Honest attribution; lets the site owner reach a person |
+| 2026-12-17 | Kept the GitHub Actions data pipeline (not the one-key option in docs/PROMPTS.md 0.2) | Repeatable and reviewable through data PRs |
 | | | |
 
 ## Known issues
